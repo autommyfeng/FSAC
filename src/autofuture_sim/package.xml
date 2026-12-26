@@ -1,0 +1,28 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+    <name>autofuture_sim</name>
+    <version>0.1.0</version>
+    <description>一个你可能需要用到的东西</description>
+    <maintainer email="hehaoyang1124@outlook.com">何昊阳</maintainer>
+    <license>MIT</license>
+
+    <buildtool_depend>ament_cmake</buildtool_depend>
+
+    <depend>rclcpp</depend>
+    <depend>fsd_common_msgs</depend>
+    <depend>gz-msgs10</depend>
+    <depend>gz-transport13</depend>
+    <depend>gz-sim8</depend>
+    <depend>xacro</depend>
+
+    <exec_depend>ament_index_python</exec_depend>
+    <exec_depend>launch</exec_depend>
+    <exec_depend>launch_ros</exec_depend>
+    <exec_depend>ros_gz_sim</exec_depend>
+    <exec_depend>ros_gz_bridge</exec_depend>
+
+    <export>
+        <build_type>ament_cmake</build_type>
+    </export>
+</package>

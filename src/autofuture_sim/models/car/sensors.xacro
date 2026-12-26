@@ -1,0 +1,22 @@
+<?xml version='1.0'?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <!-- 车顶 GPS（navsat） -->
+  <xacro:macro name="car_gps" params="">
+    <sensor name="navsat" type="navsat">
+      <pose>0 0 0.45 0 0 0</pose>
+      <topic>/navsat</topic>
+      <update_rate>20.0</update_rate>
+      <always_on>true</always_on>
+    </sensor>
+  </xacro:macro>
+
+  <!-- 车顶磁力计（指南针） -->
+  <xacro:macro name="car_magnetometer" params="">
+    <sensor name="magnetometer" type="magnetometer">
+      <pose>0 0 0.45 0 0 0</pose>
+      <topic>/magnetometer</topic>
+      <update_rate>20.0</update_rate>
+      <always_on>true</always_on>
+    </sensor>
+  </xacro:macro>
+</robot>

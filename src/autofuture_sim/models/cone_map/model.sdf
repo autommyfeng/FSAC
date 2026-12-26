@@ -1,0 +1,743 @@
+<?xml version='1.0'?>
+<sdf version='1.9'>
+  <model name='cone_map'>
+    <static>true</static>
+    <link name='blue_cone_0'>
+      <pose>-18.1206 0.0000 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_1'>
+      <pose>-18.5558 -2.5602 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_2'>
+      <pose>-18.9382 -5.1551 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_3'>
+      <pose>-18.6174 -7.5609 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_4'>
+      <pose>-18.1431 -11.0860 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_5'>
+      <pose>-16.2427 -13.2760 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_6'>
+      <pose>-14.4625 -14.9249 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_7'>
+      <pose>-12.2114 -16.6459 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_8'>
+      <pose>-9.3484 -17.1551 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_9'>
+      <pose>-5.7486 -16.1217 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_10'>
+      <pose>-2.4975 -14.0305 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_11'>
+      <pose>1.4209 -11.9634 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_12'>
+      <pose>5.0618 -10.1551 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_13'>
+      <pose>8.2536 -8.5389 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_14'>
+      <pose>11.1140 -6.7441 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_15'>
+      <pose>14.2831 -5.2644 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_16'>
+      <pose>17.1824 -3.2399 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_17'>
+      <pose>19.0983 0.0000 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_18'>
+      <pose>19.9925 2.2405 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_19'>
+      <pose>20.9992 5.2766 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_20'>
+      <pose>21.4761 8.7957 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_21'>
+      <pose>20.8922 11.7012 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_22'>
+      <pose>19.5034 13.6361 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_23'>
+      <pose>17.5221 15.3812 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_24'>
+      <pose>15.1389 16.5025 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_25'>
+      <pose>12.4920 17.0404 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_26'>
+      <pose>9.6296 15.8379 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_27'>
+      <pose>7.1368 14.7270 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_28'>
+      <pose>3.5042 13.7245 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_29'>
+      <pose>-0.1312 13.3125 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_30'>
+      <pose>-4.0655 13.3637 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_31'>
+      <pose>-6.8906 13.0757 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_32'>
+      <pose>-12.7553 12.4900 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_33'>
+      <pose>-15.1864 11.7137 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_34'>
+      <pose>-16.7219 9.5693 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_35'>
+      <pose>-17.8432 6.2709 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='blue_cone_36'>
+      <pose>-17.7841 3.0425 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://blue_cone/meshes/blue_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_37'>
+      <pose>-13.6087 0.0000 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_38'>
+      <pose>-14.0043 -2.6300 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_39'>
+      <pose>-14.1575 -5.7733 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_40'>
+      <pose>-13.9298 -8.9829 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_41'>
+      <pose>-12.0338 -11.6718 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_42'>
+      <pose>-9.7639 -12.7081 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_43'>
+      <pose>-7.5704 -12.1125 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_44'>
+      <pose>-5.1812 -10.5555 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_45'>
+      <pose>-1.9797 -8.5633 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_46'>
+      <pose>1.7877 -6.6672 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_47'>
+      <pose>4.6516 -5.1551 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_48'>
+      <pose>7.2628 -3.9408 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_49'>
+      <pose>9.4195 -2.8474 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_50'>
+      <pose>12.0732 -1.4312 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_51'>
+      <pose>13.6765 0.0000 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_52'>
+      <pose>15.1060 1.5027 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_53'>
+      <pose>15.8760 3.4791 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_54'>
+      <pose>16.7063 6.1077 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_55'>
+      <pose>16.6054 9.1204 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_56'>
+      <pose>14.9652 11.2833 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_57'>
+      <pose>12.9655 11.8014 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_58'>
+      <pose>10.4312 10.7990 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_59'>
+      <pose>7.1479 9.9266 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_60'>
+      <pose>3.5151 8.6968 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_61'>
+      <pose>-0.0598 8.3759 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_62'>
+      <pose>-4.0169 8.5032 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_63'>
+      <pose>-6.9100 8.4445 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_64'>
+      <pose>-12.2184 7.6080 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_65'>
+      <pose>-13.3455 5.7881 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+    <link name='yellow_cone_66'>
+      <pose>-13.3478 3.0571 0 0 0 0</pose>
+      <visual name='visual'>
+        <geometry>
+          <mesh>
+            <uri>model://yellow_cone/meshes/yellow_cone.glb</uri>
+          </mesh>
+        </geometry>
+        <cast_shadows>1</cast_shadows>
+      </visual>
+    </link>
+  </model>
+</sdf>
