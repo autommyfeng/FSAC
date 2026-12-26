@@ -104,8 +104,9 @@ class PlannerNode(Node):
         self.yellow_cones = np.array(yellows, dtype=np.float64) if yellows else np.empty((0, 2))
 
         total = len(blues) + len(yellows)
-        # Re-plan whenever cone map grows meaningfully or first time ready
-        if self.path_xy is None or abs(total - self.last_cone_count) >= 2:
+        # Re-plan when first ready or while cone map is still expanding;
+        # once closed loop with >= 60 cones is locked, keep centerline stable to avoid mid-lap index jumps
+        if self.path_xy is None or (total > self.last_cone_count + 2 and self.last_cone_count < 60):
             if len(blues) >= 3 and len(yellows) >= 3 and self.car_x is not None:
                 self._plan_global_centerline()
                 self.last_cone_count = total
@@ -420,7 +421,7 @@ def main(args=None):
     node = PlannerNode()
     try:
         rclpy.spin(node)
-    except KeyboardInterrupt:
+    except (KeyboardInterrupt, Exception):
         pass
     finally:
         node.destroy_node()
