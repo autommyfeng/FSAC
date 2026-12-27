@@ -1,4 +1,4 @@
-"""Delaunay triangulation centerline planner with periodic cubic spline & velocity profile."""
+"""Delaunay centerline planner supporting both Lap-1 online LiDAR exploration and Lap-2+ closed-loop racing."""
 
 import math
 from typing import List, Optional, Tuple
@@ -14,14 +14,14 @@ from rclpy.qos import DurabilityPolicy, HistoryPolicy, QoSProfile, ReliabilityPo
 from fsd_common_msgs.msg import ConeDetections
 from geometry_msgs.msg import Point, PoseStamped
 from nav_msgs.msg import Odometry, Path
-from std_msgs.msg import Float64MultiArray
+from std_msgs.msg import Bool, Float64MultiArray
 from visualization_msgs.msg import Marker
 
 from fsd_autonomy.geo_utils import quaternion_to_yaw, yaw_to_quaternion
 
 
 class PlannerNode(Node):
-    """Generates smooth closed-loop racing centerline and speed profile from cone map."""
+    """Generates smooth racing centerline: open-loop corridor on Lap 1 -> locked periodic loop on Lap 2+."""
 
     def __init__(self):
         super().__init__('planner_node')
@@ -32,10 +32,11 @@ class PlannerNode(Node):
         self.declare_parameter('max_step_dist', 9.0)
         self.declare_parameter('resample_ds', 0.4)
         self.declare_parameter('local_horizon_m', 18.0)
-        self.declare_parameter('v_max', 7.5)
+        self.declare_parameter('v_max', 7.0)
+        self.declare_parameter('v_explore', 4.3)
         self.declare_parameter('v_min', 2.2)
-        self.declare_parameter('a_lat_max', 4.5)
-        self.declare_parameter('a_acc_max', 2.4)
+        self.declare_parameter('a_lat_max', 4.2)
+        self.declare_parameter('a_acc_max', 2.2)
         self.declare_parameter('a_dec_max', 3.5)
         self.declare_parameter('map_frame', 'map')
 
@@ -46,6 +47,7 @@ class PlannerNode(Node):
         self.resample_ds = float(self.get_parameter('resample_ds').value)
         self.local_horizon_m = float(self.get_parameter('local_horizon_m').value)
         self.v_max = float(self.get_parameter('v_max').value)
+        self.v_explore = float(self.get_parameter('v_explore').value)
         self.v_min = float(self.get_parameter('v_min').value)
         self.a_lat_max = float(self.get_parameter('a_lat_max').value)
         self.a_acc_max = float(self.get_parameter('a_acc_max').value)
@@ -59,10 +61,13 @@ class PlannerNode(Node):
         self.blue_cones: np.ndarray = np.empty((0, 2))
         self.yellow_cones: np.ndarray = np.empty((0, 2))
         self.last_cone_count: int = 0
+        self.last_plan_car_pos: Optional[Tuple[float, float]] = None
 
         self.path_xy: Optional[np.ndarray] = None
         self.path_yaw: Optional[np.ndarray] = None
         self.path_v: Optional[np.ndarray] = None
+        self.is_closed: bool = False
+        self.loop_locked: bool = False
         self.delaunay_segments: List[Tuple[np.ndarray, np.ndarray]] = []
 
         cones_qos = QoSProfile(
@@ -80,10 +85,13 @@ class PlannerNode(Node):
         self.path_pub = self.create_publisher(Path, '/planning/path', 10)
         self.local_path_pub = self.create_publisher(Path, '/planning/local_path', 10)
         self.vel_pub = self.create_publisher(Float64MultiArray, '/planning/velocity_profile', 10)
+        self.closed_pub = self.create_publisher(Bool, '/planning/is_closed', 10)
         self.delaunay_pub = self.create_publisher(Marker, '/planning/delaunay_edges', 10)
 
         self.timer = self.create_timer(0.1, self.on_timer)
-        self.get_logger().info('planner_node initialized (Delaunay + Periodic CubicSpline + Speed Profile)')
+        self.get_logger().info(
+            'planner_node initialized (Online Local Exploration -> Closed-Loop Periodic Spline)'
+        )
 
     def on_odom(self, msg: Odometry):
         self.car_x = float(msg.pose.pose.position.x)
@@ -103,15 +111,20 @@ class PlannerNode(Node):
         self.blue_cones = np.array(blues, dtype=np.float64) if blues else np.empty((0, 2))
         self.yellow_cones = np.array(yellows, dtype=np.float64) if yellows else np.empty((0, 2))
 
-        total = len(blues) + len(yellows)
-        # Re-plan when first ready or while cone map is still expanding;
-        # once closed loop with >= 60 cones is locked, keep centerline stable to avoid mid-lap index jumps
-        if self.path_xy is None or (total > self.last_cone_count + 2 and self.last_cone_count < 60):
-            if len(blues) >= 3 and len(yellows) >= 3 and self.car_x is not None:
-                self._plan_global_centerline()
-                self.last_cone_count = total
+        if self.loop_locked or self.car_x is None:
+            return
+        if len(blues) < 2 or len(yellows) < 2:
+            return
 
-    def _plan_global_centerline(self):
+        total = len(blues) + len(yellows)
+        moved = (
+            self.last_plan_car_pos is None
+            or math.hypot(self.car_x - self.last_plan_car_pos[0], self.car_y - self.last_plan_car_pos[1]) >= 1.5
+        )
+        if self.path_xy is None or total >= self.last_cone_count + 2 or (not self.is_closed and moved):
+            self._plan_centerline(total)
+
+    def _plan_centerline(self, total_cones: int):
         all_pts = np.vstack([self.blue_cones, self.yellow_cones])
         n_blue = len(self.blue_cones)
         is_blue = np.zeros(len(all_pts), dtype=bool)
@@ -123,7 +136,6 @@ class PlannerNode(Node):
             self.get_logger().warn(f'Delaunay triangulation failed: {exc}')
             return
 
-        # 1. Extract valid cross-color edges (one blue, one yellow)
         seen_edges = set()
         midpoints = []
         edge_segments = []
@@ -143,40 +155,54 @@ class PlannerNode(Node):
                     midpoints.append(0.5 * (pa + pb))
                     edge_segments.append((pa, pb))
 
-        if len(midpoints) < 6:
-            self.get_logger().warn(f'Too few valid cross-color midpoints: {len(midpoints)}')
+        if len(midpoints) < 3:
             return
 
         self.delaunay_segments = edge_segments
         mids = np.array(midpoints, dtype=np.float64)
-
-        # 2. Merge nearly duplicate midpoints produced by adjacent Delaunay triangles
         merged = self._merge_close_points(mids, self.merge_radius)
-        if len(merged) < 6:
+        if len(merged) < 3:
             return
 
-        # 3. Order midpoints into a continuous track loop starting near the car
         ordered, is_closed = self._order_centerline(merged)
-        if len(ordered) < 6:
-            self.get_logger().warn(f'Ordered centerline too short: {len(ordered)} points')
+        if len(ordered) < 3:
             return
 
-        # 4. Fit smooth cubic spline and resample uniformly
+        # For open-loop Lap-1 exploration, anchor path cleanly to current car pose if first midpoint is ahead
+        if not is_closed:
+            car_pos = np.array([self.car_x, self.car_y], dtype=np.float64)
+            car_dir = np.array([math.cos(self.car_yaw), math.sin(self.car_yaw)], dtype=np.float64)
+            v0 = ordered[0] - car_pos
+            if float(np.dot(v0, car_dir)) > 0.8 and float(np.linalg.norm(v0)) < 8.0:
+                ordered = np.vstack([car_pos, ordered])
+
         xy_smooth, yaw_smooth, kappa = self._fit_spline(ordered, is_closed)
         if xy_smooth is None:
             return
 
-        # 5. Compute curvature-aware velocity profile with forward/backward smoothing
-        v_profile = self._compute_velocity_profile(kappa, is_closed)
+        v_cap = self.v_max if is_closed else min(self.v_max, self.v_explore)
+        v_profile = self._compute_velocity_profile(kappa, is_closed, v_cap)
 
         self.path_xy = xy_smooth
         self.path_yaw = yaw_smooth
         self.path_v = v_profile
-        self.get_logger().info(
-            f'Planned centerline: {len(xy_smooth)} pts, closed={is_closed}, '
-            f'length={len(xy_smooth) * self.resample_ds:.1f}m, '
-            f'v_range=[{v_profile.min():.2f}, {v_profile.max():.2f}] m/s'
-        )
+        self.is_closed = is_closed
+        self.last_cone_count = total_cones
+        self.last_plan_car_pos = (self.car_x, self.car_y)
+
+        if is_closed and total_cones >= 58:
+            self.loop_locked = True
+            self.get_logger().info(
+                f'LOOP CLOSED & LOCKED! {len(xy_smooth)} pts, cones={total_cones}, '
+                f'length={len(xy_smooth) * self.resample_ds:.1f}m, '
+                f'v_range=[{v_profile.min():.2f}, {v_profile.max():.2f}] m/s'
+            )
+        else:
+            self.get_logger().info(
+                f'Planned {"closed" if is_closed else "open-loop"} centerline: '
+                f'{len(xy_smooth)} pts, cones={total_cones}, '
+                f'len={len(xy_smooth) * self.resample_ds:.1f}m, v_cap={v_cap:.1f}m/s'
+            )
 
     @staticmethod
     def _merge_close_points(pts: np.ndarray, radius: float) -> np.ndarray:
@@ -193,15 +219,15 @@ class PlannerNode(Node):
         return np.array(clusters, dtype=np.float64)
 
     def _order_centerline(self, pts: np.ndarray) -> Tuple[np.ndarray, bool]:
-        """Chain midpoints starting ahead of vehicle using heading-consistent greedy search."""
+        """Chain midpoints starting near/ahead of vehicle using heading-consistent greedy search."""
         car_pos = np.array([self.car_x, self.car_y], dtype=np.float64)
         car_dir = np.array([math.cos(self.car_yaw), math.sin(self.car_yaw)], dtype=np.float64)
 
-        # Pick starting midpoint closest to vehicle (preferring slightly ahead)
         vecs = pts - car_pos
         dists = np.linalg.norm(vecs, axis=1)
         proj = vecs @ car_dir
-        scores = dists - 0.35 * np.clip(proj, -3.0, 5.0)
+        # Prefer nearest midpoint slightly ahead of vehicle
+        scores = dists - 0.35 * np.clip(proj, -2.0, 5.0) + np.where(proj < -2.5, 6.0, 0.0)
         start_idx = int(np.argmin(scores))
 
         visited = np.zeros(len(pts), dtype=bool)
@@ -222,10 +248,8 @@ class PlannerNode(Node):
                 if d < 1e-3 or d > self.max_step_dist:
                     continue
                 cos_ang = float(np.dot(v / d, cur_dir))
-                # Reject sharp backward turns (> ~80 deg) to prevent jumping across oval
                 if cos_ang < 0.15:
                     continue
-                # Prefer close points aligned with current tangent
                 cost = d * (1.8 - 0.8 * cos_ang)
                 if cost < best_cost:
                     best_cost = cost
@@ -245,19 +269,18 @@ class PlannerNode(Node):
 
         ordered = pts[chain]
 
-        # Check loop closure
+        # Strict loop-closure criterion: >= 16 waypoints, > 65m arc length, and closes back within step bound
         loop_gap = float(np.linalg.norm(ordered[-1] - ordered[0]))
         total_len = float(np.sum(np.linalg.norm(np.diff(ordered, axis=0), axis=1)))
-        is_closed = (len(ordered) >= 12) and (total_len > 30.0) and (loop_gap < self.max_step_dist * 1.2)
+        is_closed = (len(ordered) >= 16) and (total_len > 65.0) and (loop_gap < self.max_step_dist * 1.2)
 
-        # Verify blue cones lie predominantly on LEFT of path; if not, reverse!
-        if len(ordered) >= 4:
+        # Verify blue cones lie predominantly on LEFT of path; only flip closed loops (open-loop follows car_dir)
+        if is_closed and len(ordered) >= 4:
             left_votes = 0
             for k in range(min(len(ordered) - 1, 20)):
                 tangent = ordered[k + 1] - ordered[k]
                 if np.linalg.norm(tangent) < 1e-3:
                     continue
-                # Find nearest blue cone
                 db = np.linalg.norm(self.blue_cones - ordered[k], axis=1)
                 nearest_b = self.blue_cones[int(np.argmin(db))]
                 cross = tangent[0] * (nearest_b[1] - ordered[k, 1]) - tangent[1] * (nearest_b[0] - ordered[k, 0])
@@ -270,19 +293,16 @@ class PlannerNode(Node):
     def _fit_spline(
         self, pts: np.ndarray, is_closed: bool
     ) -> Tuple[Optional[np.ndarray], Optional[np.ndarray], Optional[np.ndarray]]:
-        # Filter consecutive identical points
         keep = [pts[0]]
         for p in pts[1:]:
             if np.linalg.norm(p - keep[-1]) > 0.25:
                 keep.append(p)
         if is_closed and np.linalg.norm(keep[-1] - keep[0]) < 0.25:
             keep.pop()
-        if len(keep) < 4:
+        if len(keep) < 3:
             return None, None, None
 
         arr = np.array(keep, dtype=np.float64)
-        # Periodic Laplacian smoothing removes Delaunay zig-zag curvature spikes
-        # (reduces max |kappa| from ~0.85 m^-1 to ~0.28 m^-1 while keeping >1.7m cone clearance)
         if is_closed and len(arr) >= 6:
             for _ in range(4):
                 arr = 0.25 * np.roll(arr, 1, axis=0) + 0.5 * arr + 0.25 * np.roll(arr, -1, axis=0)
@@ -297,14 +317,14 @@ class PlannerNode(Node):
         seg_lens = np.linalg.norm(diffs, axis=1)
         s = np.concatenate([[0.0], np.cumsum(seg_lens)])
         total_s = float(s[-1])
-        if total_s < 5.0:
+        if total_s < 3.0:
             return None, None, None
 
         bc_type = 'periodic' if is_closed else 'natural'
         cs_x = CubicSpline(s, arr[:, 0], bc_type=bc_type)
         cs_y = CubicSpline(s, arr[:, 1], bc_type=bc_type)
 
-        n_samples = max(20, int(round(total_s / self.resample_ds)))
+        n_samples = max(12, int(round(total_s / self.resample_ds)))
         s_new = np.linspace(0.0, total_s, n_samples, endpoint=not is_closed)
 
         x = cs_x(s_new)
@@ -318,19 +338,16 @@ class PlannerNode(Node):
         denom = np.power(dx * dx + dy * dy, 1.5) + 1e-9
         kappa = (dx * ddy - dy * ddx) / denom
 
-        xy = np.column_stack([x, y])
-        return xy, yaw, kappa
+        return np.column_stack([x, y]), yaw, kappa
 
-    def _compute_velocity_profile(self, kappa: np.ndarray, is_closed: bool) -> np.ndarray:
+    def _compute_velocity_profile(self, kappa: np.ndarray, is_closed: bool, v_cap: float) -> np.ndarray:
         n = len(kappa)
-        # Curvature-limited speed
         v = np.sqrt(self.a_lat_max / (np.abs(kappa) + 1e-4))
-        v = np.clip(v, self.v_min, self.v_max)
+        v = np.clip(v, self.v_min, v_cap)
 
         ds = self.resample_ds
         passes = 2 if is_closed else 1
 
-        # Forward acceleration pass
         for _ in range(passes):
             for i in range(n):
                 nxt = (i + 1) % n
@@ -340,7 +357,6 @@ class PlannerNode(Node):
                 if v[nxt] > v_allow:
                     v[nxt] = v_allow
 
-        # Backward braking pass
         for _ in range(passes):
             for i in range(n - 1, -1, -1):
                 prv = (i - 1) % n
@@ -357,8 +373,8 @@ class PlannerNode(Node):
             return
 
         now = self.get_clock().now().to_msg()
+        self.closed_pub.publish(Bool(data=bool(self.is_closed)))
 
-        # 1. Publish full global centerline Path
         full_path = Path()
         full_path.header.stamp = now
         full_path.header.frame_id = self.map_frame
@@ -376,12 +392,10 @@ class PlannerNode(Node):
             full_path.poses.append(ps)
         self.path_pub.publish(full_path)
 
-        # 2. Publish velocity profile
         vel_msg = Float64MultiArray()
         vel_msg.data = self.path_v.tolist()
         self.vel_pub.publish(vel_msg)
 
-        # 3. Publish forward local path arc (for crisp RViz display)
         d2 = (self.path_xy[:, 0] - self.car_x) ** 2 + (self.path_xy[:, 1] - self.car_y) ** 2
         nearest_idx = int(np.argmin(d2))
         n_local = max(5, int(round(self.local_horizon_m / self.resample_ds)))
@@ -389,12 +403,15 @@ class PlannerNode(Node):
 
         local_path = Path()
         local_path.header = full_path.header
-        for k in range(n_local):
-            idx = (nearest_idx + k) % n_total
-            local_path.poses.append(full_path.poses[idx])
+        if self.is_closed:
+            for k in range(n_local):
+                local_path.poses.append(full_path.poses[(nearest_idx + k) % n_total])
+        else:
+            end_idx = min(n_total, nearest_idx + n_local)
+            for idx in range(nearest_idx, end_idx):
+                local_path.poses.append(full_path.poses[idx])
         self.local_path_pub.publish(local_path)
 
-        # 4. Publish Delaunay blue-yellow edges marker
         if self.delaunay_segments:
             m = Marker()
             m.header.stamp = now
@@ -409,10 +426,8 @@ class PlannerNode(Node):
             m.color.b = 0.85
             m.color.a = 0.45
             for pa, pb in self.delaunay_segments:
-                p1 = Point(x=float(pa[0]), y=float(pa[1]), z=0.02)
-                p2 = Point(x=float(pb[0]), y=float(pb[1]), z=0.02)
-                m.points.append(p1)
-                m.points.append(p2)
+                m.points.append(Point(x=float(pa[0]), y=float(pa[1]), z=0.02))
+                m.points.append(Point(x=float(pb[0]), y=float(pb[1]), z=0.02))
             self.delaunay_pub.publish(m)
 
 

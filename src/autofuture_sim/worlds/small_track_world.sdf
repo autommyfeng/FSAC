@@ -67,6 +67,11 @@
           </geometry>
         </collision>
         <visual name="visual">
+          <plugin name="blgz::BetterLidarPlugin" filename="better_lidar">
+            <lidar_lambert>
+              <reflectance>0.3</reflectance>
+            </lidar_lambert>
+          </plugin>
           <geometry>
             <plane>
               <normal>0 0 1</normal>

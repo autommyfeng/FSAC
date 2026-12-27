@@ -51,6 +51,54 @@
       <xacro:car_magnetometer/>
     </link>
 
+    <!-- Hesai AT128P 激光雷达（BetterLiDAR.Gazebo 物理反射率仿真） -->
+    <model name="at128_lidar" canonical_link="lidar_link">
+      <pose>0.65 0 0.55 0 0 0</pose>
+      <plugin name="blgz::BetterLidar" filename="better_lidar">
+        <hz_samples>1200</hz_samples>
+        <vt_samples>128</vt_samples>
+        <hz_min_angle>-1.047197551</hz_min_angle>
+        <hz_max_angle>1.047197551</hz_max_angle>
+        <vt_min_angle>-0.221657</vt_min_angle>
+        <vt_max_angle>0.221657</vt_max_angle>
+        <range_min>0.3</range_min>
+        <range_max>120.0</range_max>
+        <update_rate>10</update_rate>
+        <max_intensity>255.0</max_intensity>
+        <position_noise_std>0.005</position_noise_std>
+        <intensity_noise_std>0.5</intensity_noise_std>
+        <output_topic>/lidar/points</output_topic>
+        <frame_id>lidar_link</frame_id>
+        <channel_table_file>AT128_channel.lut.exr</channel_table_file>
+      </plugin>
+      <link name="lidar_link">
+        <inertial>
+          <mass>0.5</mass>
+          <inertia>
+            <ixx>0.001</ixx>
+            <iyy>0.001</iyy>
+            <izz>0.001</izz>
+          </inertia>
+        </inertial>
+        <visual name="lidar_body">
+          <geometry>
+            <box>
+              <size>0.12 0.14 0.055</size>
+            </box>
+          </geometry>
+          <material>
+            <ambient>0.12 0.12 0.15 1</ambient>
+            <diffuse>0.15 0.15 0.18 1</diffuse>
+            <specular>0.4 0.4 0.4 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+    <joint name="lidar_mount_joint" type="fixed">
+      <parent>base_link</parent>
+      <child>at128_lidar::lidar_link</child>
+    </joint>
+
     <!-- 前轮转向节（绕 z 轴转向） -->
     <link name='front_left_steering_link'>
       <pose>0.8 0.625 0.30 0 0 0</pose>

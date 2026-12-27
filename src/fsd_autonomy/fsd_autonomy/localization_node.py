@@ -1,7 +1,8 @@
-"""Localization & cone mapping node: fuses /navsat, /magnetometer, and /map/cones."""
+"""Localization & cone SLAM node: fuses /navsat, /magnetometer, and /map/cones (Sim or LiDAR)."""
 
+from collections import deque
 import math
-from typing import List, Optional, Tuple
+from typing import Deque, List, Optional, Tuple
 
 import rclpy
 from rclpy.node import Node
@@ -17,25 +18,41 @@ from fsd_autonomy.geo_utils import LocalENUConverter, wrap_angle, yaw_to_quatern
 
 
 class TrackedCone:
-    """Global cone landmark updated via exponential moving average."""
+    """Global cone landmark updated via EMA position & multi-frame color voting."""
 
-    def __init__(self, x: float, y: float, z: float, color: str):
+    def __init__(self, x: float, y: float, z: float, color: str, conf: float = 1.0):
         self.x = x
         self.y = y
         self.z = z
-        self.color = color
+        self.blue_votes = conf if color == 'blue' else 0.0
+        self.yellow_votes = conf if color == 'yellow' else 0.0
         self.count = 1
 
-    def update(self, x: float, y: float, z: float, alpha: float = 0.2):
+    @property
+    def color(self) -> str:
+        return 'blue' if self.blue_votes >= self.yellow_votes else 'yellow'
+
+    @property
+    def color_confidence(self) -> float:
+        tot = self.blue_votes + self.yellow_votes
+        if tot <= 1e-6:
+            return 0.5
+        return max(self.blue_votes, self.yellow_votes) / tot
+
+    def update(self, x: float, y: float, z: float, color: str, conf: float = 1.0, alpha: float = 0.2):
         self.count += 1
         w = max(alpha, 1.0 / self.count)
         self.x = (1.0 - w) * self.x + w * x
         self.y = (1.0 - w) * self.y + w * y
         self.z = (1.0 - w) * self.z + w * z
+        if color == 'blue':
+            self.blue_votes += conf
+        elif color == 'yellow':
+            self.yellow_votes += conf
 
 
 class LocalizationNode(Node):
-    """Estimates vehicle pose in ENU map frame and maintains global cone map."""
+    """Estimates vehicle pose in ENU map frame and maintains global cone SLAM map."""
 
     def __init__(self):
         super().__init__('localization_node')
@@ -46,6 +63,7 @@ class LocalizationNode(Node):
         self.declare_parameter('initial_yaw_rad', 0.0)
         self.declare_parameter('mag_calib_samples', 5)
         self.declare_parameter('cone_assoc_radius', 1.0)
+        self.declare_parameter('min_cone_obs', 2)
         self.declare_parameter('map_frame', 'map')
         self.declare_parameter('base_frame', 'base_link')
 
@@ -57,6 +75,7 @@ class LocalizationNode(Node):
         self.initial_yaw_rad = float(self.get_parameter('initial_yaw_rad').value)
         self.mag_calib_samples = int(self.get_parameter('mag_calib_samples').value)
         self.cone_assoc_radius = float(self.get_parameter('cone_assoc_radius').value)
+        self.min_cone_obs = int(self.get_parameter('min_cone_obs').value)
         self.map_frame = str(self.get_parameter('map_frame').value)
         self.base_frame = str(self.get_parameter('base_frame').value)
 
@@ -73,6 +92,9 @@ class LocalizationNode(Node):
         self.prev_y: Optional[float] = None
         self.prev_mag_time: Optional[float] = None
         self.prev_yaw: Optional[float] = None
+
+        # Timestamped pose ring buffer for motion-compensated LiDAR cone projection
+        self.pose_history: Deque[Tuple[float, float, float, float]] = deque(maxlen=200)
 
         # Magnetometer heading calibration: measure field vector at spawn heading
         self.mag_ref_samples: List[Tuple[float, float]] = []
@@ -106,11 +128,35 @@ class LocalizationNode(Node):
             ConeDetections, '/slam/global_cones', cones_qos
         )
 
-        self.get_logger().info('localization_node initialized (WGS84 ENU + Mag + Cone SLAM)')
+        self.get_logger().info(
+            f'localization_node initialized (WGS84 ENU + Mag + Cone SLAM, min_obs={self.min_cone_obs})'
+        )
 
     @staticmethod
     def _stamp_to_sec(stamp) -> float:
         return float(stamp.sec) + float(stamp.nanosec) * 1e-9
+
+    def _lookup_pose(self, t_sec: float) -> Tuple[float, float, float]:
+        """Interpolate vehicle (x, y, yaw) at t_sec to remove LiDAR scan motion lag."""
+        if not self.pose_history or t_sec <= 0.0:
+            return self.pos_x, self.pos_y, self.yaw
+        buf = list(self.pose_history)
+        if t_sec <= buf[0][0]:
+            return buf[0][1], buf[0][2], buf[0][3]
+        if t_sec >= buf[-1][0]:
+            return buf[-1][1], buf[-1][2], buf[-1][3]
+        for i in range(len(buf) - 1):
+            t0, x0, y0, yaw0 = buf[i]
+            t1, x1, y1, yaw1 = buf[i + 1]
+            if t0 <= t_sec <= t1:
+                dt = max(1e-6, t1 - t0)
+                a = (t_sec - t0) / dt
+                return (
+                    x0 + a * (x1 - x0),
+                    y0 + a * (y1 - y0),
+                    wrap_angle(yaw0 + a * wrap_angle(yaw1 - yaw0)),
+                )
+        return self.pos_x, self.pos_y, self.yaw
 
     def on_magnetometer(self, msg: MagneticField):
         mx = float(msg.magnetic_field.x)
@@ -123,15 +169,12 @@ class LocalizationNode(Node):
             if len(self.mag_ref_samples) >= self.mag_calib_samples:
                 avg_mx = sum(p[0] for p in self.mag_ref_samples) / len(self.mag_ref_samples)
                 avg_my = sum(p[1] for p in self.mag_ref_samples) / len(self.mag_ref_samples)
-                # At initial_yaw_rad, body-frame magnetic angle is theta_0 = atan2(avg_my, avg_mx)
-                # When vehicle rotates CCW by d_yaw, body magnetic vector rotates by -d_yaw.
                 self.mag_zero_angle = math.atan2(avg_my, avg_mx) + self.initial_yaw_rad
                 self.get_logger().info(
                     f'Magnetometer calibrated: B0=({avg_mx:.3e}, {avg_my:.3e}), '
                     f'ref_angle={math.degrees(self.mag_zero_angle):.2f} deg'
                 )
             else:
-                # Temporary estimate during first few samples
                 self.yaw = self.initial_yaw_rad
                 return
 
@@ -162,7 +205,6 @@ class LocalizationNode(Node):
                 vx_world = (east - self.prev_x) / dt
                 vy_world = (north - self.prev_y) / dt
                 if self.yaw is not None:
-                    # Project world velocity onto vehicle forward axis
                     v_forward = vx_world * math.cos(self.yaw) + vy_world * math.sin(self.yaw)
                 else:
                     v_forward = math.hypot(vx_world, vy_world)
@@ -177,12 +219,12 @@ class LocalizationNode(Node):
         self.pos_z = up
 
         if self.yaw is not None:
+            self.pose_history.append((t_now, east, north, self.yaw))
             self._publish_state(msg.header.stamp)
 
     def _publish_state(self, stamp):
         qx, qy, qz, qw = yaw_to_quaternion(self.yaw)
 
-        # Broadcast TF: map -> base_link
         tf_msg = TransformStamped()
         tf_msg.header.stamp = stamp
         tf_msg.header.frame_id = self.map_frame
@@ -196,7 +238,6 @@ class LocalizationNode(Node):
         tf_msg.transform.rotation.w = qw
         self.tf_broadcaster.sendTransform(tf_msg)
 
-        # Publish PoseStamped
         pose_msg = PoseStamped()
         pose_msg.header.stamp = stamp
         pose_msg.header.frame_id = self.map_frame
@@ -209,7 +250,6 @@ class LocalizationNode(Node):
         pose_msg.pose.orientation.w = qw
         self.pose_pub.publish(pose_msg)
 
-        # Publish Odometry
         odom_msg = Odometry()
         odom_msg.header.stamp = stamp
         odom_msg.header.frame_id = self.map_frame
@@ -225,52 +265,55 @@ class LocalizationNode(Node):
         if self.mag_zero_angle is None:
             return
 
-        c = math.cos(self.yaw)
-        s = math.sin(self.yaw)
+        t_msg = self._stamp_to_sec(msg.header.stamp)
+        px, py, pyaw = self._lookup_pose(t_msg)
+        c = math.cos(pyaw)
+        s = math.sin(pyaw)
         r2_thresh = self.cone_assoc_radius * self.cone_assoc_radius
 
         for det in msg.cone_detections:
             lx = float(det.position.x)
             ly = float(det.position.y)
-            lz = float(det.position.z)
             color = det.color
+            conf = float(det.color_confidence) if det.color_confidence > 0.0 else 1.0
 
             # Transform base_link -> map
-            wx = self.pos_x + c * lx - s * ly
-            wy = self.pos_y + s * lx + c * ly
+            wx = px + c * lx - s * ly
+            wy = py + s * lx + c * ly
             wz = 0.0
 
-            # Associate with existing landmark of same color
+            # Spatial nearest-neighbor association with weighted color voting
             best_cone = None
             best_d2 = r2_thresh
             for landmark in self.global_cones:
-                if landmark.color != color:
-                    continue
                 d2 = (landmark.x - wx) ** 2 + (landmark.y - wy) ** 2
                 if d2 < best_d2:
                     best_d2 = d2
                     best_cone = landmark
 
             if best_cone is not None:
-                best_cone.update(wx, wy, wz)
+                best_cone.update(wx, wy, wz, color, conf=conf)
             else:
-                self.global_cones.append(TrackedCone(wx, wy, wz, color))
+                self.global_cones.append(TrackedCone(wx, wy, wz, color, conf=conf))
 
-        # Publish global cone map
+        # Publish confirmed global cone map
         out = ConeDetections()
         out.header.stamp = msg.header.stamp
         out.header.frame_id = self.map_frame
         for landmark in self.global_cones:
+            if landmark.count < self.min_cone_obs:
+                continue
             cone = Cone()
             cone.position.x = landmark.x
             cone.position.y = landmark.y
             cone.position.z = 0.0
             cone.color = landmark.color
             cone.pose_confidence = min(1.0, landmark.count / 10.0)
-            cone.color_confidence = 1.0
+            cone.color_confidence = landmark.color_confidence
             out.cone_detections.append(cone)
 
-        self.global_cones_pub.publish(out)
+        if out.cone_detections:
+            self.global_cones_pub.publish(out)
 
 
 def main(args=None):

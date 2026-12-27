@@ -6,6 +6,7 @@ from ament_index_python.packages import (get_package_prefix,
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
 from launch.actions import IncludeLaunchDescription
+from launch.conditions import IfCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
@@ -20,20 +21,31 @@ def generate_launch_description():
     world_file = os.path.join(sim_share, 'worlds', 'small_track_world.sdf')
     models_dir = os.path.join(sim_share, 'models')
 
-    # 锥桶地图/锥桶/车辆模型。
+    # 锥桶地图/锥桶/车辆模型
     os.environ['GZ_SIM_RESOURCE_PATH'] = models_dir
 
-    # 让 Gazebo 加载 autofuture_sim 安装的 ConeMapSystem 世界插件
-    plugin_dir = os.path.join(get_package_prefix('autofuture_sim'), 'lib', 'autofuture_sim')
+    # 让 Gazebo 加载 autofuture_sim 与 better_lidar 插件
+    plugin_dirs = [
+        os.path.join(get_package_prefix('autofuture_sim'), 'lib', 'autofuture_sim'),
+    ]
+    try:
+        plugin_dirs.append(
+            os.path.join(get_package_prefix('better_lidar'), 'lib', 'better_lidar')
+        )
+    except Exception:
+        pass
+
     plugin_paths = [
         path for path in os.environ.get(
             'GZ_SIM_SYSTEM_PLUGIN_PATH', '').split(':') if path
     ]
-    if plugin_dir not in plugin_paths:
-        plugin_paths.insert(0, plugin_dir)
+    for pdir in reversed(plugin_dirs):
+        if pdir not in plugin_paths:
+            plugin_paths.insert(0, pdir)
     os.environ['GZ_SIM_SYSTEM_PLUGIN_PATH'] = ':'.join(plugin_paths)
 
     use_sim_time = LaunchConfiguration('use_sim_time')
+    use_sim_map = LaunchConfiguration('use_sim_map')
     sim_time_param = ParameterValue(use_sim_time, value_type=bool)
 
     gz_sim = IncludeLaunchDescription(
@@ -46,11 +58,7 @@ def generate_launch_description():
         }.items(),
     )
 
-    # ros_gz_bridge：桥接 Gazebo 传感器、控制指令与仿真时钟。
-    #   /navsat          GPS 经纬度（位置）
-    #   /magnetometer    磁力计（航向）
-    #   /controller/cmd  控制指令（速度 + 横摆角速度）
-    #   /clock           仿真时钟
+    # ros_gz_bridge：桥接 Gazebo 传感器（含 AT128P 点云）、控制指令与仿真时钟
     bridge = Node(
         package='ros_gz_bridge',
         executable='parameter_bridge',
@@ -60,16 +68,18 @@ def generate_launch_description():
             '/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock',
             '/navsat@sensor_msgs/msg/NavSatFix[gz.msgs.NavSat',
             '/magnetometer@sensor_msgs/msg/MagneticField[gz.msgs.Magnetometer',
+            '/lidar/points@sensor_msgs/msg/PointCloud2[gz.msgs.PointCloudPacked',
             '/controller/cmd@geometry_msgs/msg/Twist]gz.msgs.Twist',
         ],
     )
 
-    # 感知层
+    # 可选的官方模拟感知节点（噩梦模式下默认关闭，由自研雷达深度学习感知节点接管 /map/cones）
     map_node = Node(
         package='autofuture_sim',
         executable='map_node',
         name='map_node',
         output='screen',
+        condition=IfCondition(use_sim_map),
         parameters=[{
             'entity_map_topic': '/world/small_track_world/cone_map',
             'use_sim_time': sim_time_param,
@@ -78,6 +88,7 @@ def generate_launch_description():
 
     return LaunchDescription([
         DeclareLaunchArgument('use_sim_time', default_value='true'),
+        DeclareLaunchArgument('use_sim_map', default_value='true'),
         gz_sim,
         bridge,
         map_node,
