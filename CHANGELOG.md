@@ -1,9 +1,19 @@
 # Changelog
 
+## [1.0.0] - 2026-12-27 (Nightmare Mode Complete)
+### Added
+- **噩梦模式（纯雷达深度学习闭环）全面通关**：
+  - 集成并编译 `src/BetterLiDAR.Gazebo`（`better_lidar` 插件），在 `car.sdf.xacro` 车头 `(0.65, 0, 0.55)` 实车挂载 Hesai AT128P 128 线物理反射率激光雷达，在 `small_track_world.sdf` 地面注入 `BetterLidarPlugin` 漫反射属性，并通过 `ros_gz_bridge` 桥接 `/lidar/points`。
+  - 定位并解决 `dataset_fsds_at128_tall`（反光带 `[0.18, 0.30] m`）至 `BetterLiDAR.Gazebo`（反光带 `[0.08, 0.18] m`）的 Sim-to-Sim 域偏移，完成域适应微调并落盘模型 `src/fsd_autonomy/models/pillar_centerpoint_betterlidar.pth`（静帧 100% 精度/辨色，RMSE `3.1 cm`）。
+  - 新增 `lidar_perception_node` 与常驻 CUDA 推理子进程 `lidar_infer_worker`，默认 `perception_mode:=lidar` 下**彻底关闭并替代 `map_node`**，以 `14.8 ~ 22.0 ms` 实时输出 `/perception/lidar_cones` 与 `/map/cones`。
+  - 升级 `localization_node`（时间戳位姿插值运动补偿 + 多帧颜色投票 + 确认门控）、`planner_node` & `controller_node`（首圈在线探索 `MAP` -> 自动闭环锁定 -> 二圈 `7.0 m/s` 竞速 `RACE`）与 `visualizer_node` / `fsd_sim.rviz`（新增实时 AT128P 128 线点云与发光 3D 神经网络检测框可视化）。
+  - 纯雷达闭环实测：**`67/67` 全赛道锥桶 100% 检出（FP=0, FN=0）、`67/67` 辨色 100% 准确**，首圈建图 `19.80 s` -> 二圈竞速 `17.22 s`，CTE RMSE `0.217 m`，最小净距 `1.10 m`（零碰撞）。
+  - 新增噩梦模式演示视频（[recordings/run-rviz-nightmare.mp4](recordings/run-rviz-nightmare.mp4)、[recordings/run-gazebo-nightmare.mp4](recordings/run-gazebo-nightmare.mp4)）与预览截图，并全面更新 [README.md](README.md)。
+
 ## [0.4.0] - 2026-12-26
 ### Added
-- 录制完整自主跑圈演示视频（[recordings/run-rviz.mp4](recordings/run-rviz.mp4)、[recordings/run-gazebo.mp4](recordings/run-gazebo.mp4)）与预览图。
-- 编写完整的项目文档 [README.md](README.md) 与更新日志 `CHANGELOG.md`，梳理架构、核心算法、实测数据、踩坑记录与改进构想。
+- 录制基准模式完整自主跑圈演示视频（[recordings/run-rviz.mp4](recordings/run-rviz.mp4)、[recordings/run-gazebo.mp4](recordings/run-gazebo.mp4)）与预览图。
+- 编写项目文档 [README.md](README.md) 与更新日志 `CHANGELOG.md`，梳理架构、核心算法、实测数据、踩坑记录与改进构想。
 
 ## [0.3.0] - 2026-12-26
 ### Fixed
