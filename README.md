@@ -1,4 +1,40 @@
-# 27赛季无人系统组秋招大作业 —— FSAC 仿真规控与噩梦模式纯雷达闭环系统
+# 手写Readme
+## 一、项目概况
+本项目为方程式车队考核项目，用gazebo搭建仿真环境接收给定的锥桶发布节点，并自行规划路径、控制小车通过地图。普通模式使用map_node模拟感知，噩梦模式则模拟实车挂载betterlidar.gazebo AT128P激光雷达并部署了Pillar-CenterPoint深度学习节点，从而实现首圈雷达建图，第二圈开始竞速。
+## 二、项目架构
+工作区src/下总共有4个功能包，其中主要功能都在fsd_autonomy包中实现。其他的包中，0_fsd_common 负责定义消息格式、autofuture_sim 负责 Gazebo 赛道仿真、BetterLiDAR.Gazebo 是雷达插件。
+fsd_autonomy中有5个ros节点：
+1. 感知层 lidar_perception_node
+调用常驻GPU子进程lidar_infer_worker跑Pillar-CenterPoint，输入AT128初始点云lidar/points，输出lidar_cones和map_cones，判断车身周围有什么锥桶、在什么位置、什么颜色。
+2. 定位与建图 localization_node
+负责定位小车位置、并把每一帧看到的锥桶拼成赛道地图（即slam），同时输入GPS 经纬度与海拔navsat（NavSatFix）、磁力计三轴磁场强度magnetometer（MagneticField）、/map/cones（ConeDetections）车体系下的当前帧锥桶检测结果，由lidar_perception_node或map_node提供，然后输出全局坐标系到车体坐标系的实时坐标变换、车辆在 map 坐标系下的位置、朝向、速度/vehicle/odom、车辆位姿/vehicle/pose和全局锥桶地图/slam/global_cones
+3. 路径与速度规划 planner_node
+顾名思义进行路径规划，输入车辆当前位置和车头朝向/vehicle/odom和全局锥桶地图/slam/global_cones，输出规划的赛道中心线/planning/path、局部路径（用来在rviz2中用红线显示）/planning/local_path、路径点建议车速(与path一一对应）/planning/velocity_profile、是否已完成建图（噩梦模式）/planning/is_closed
+4. 轨迹跟踪控制 controller_node
+输入车辆当前位姿与实时车速/vehicle/odom、目标跟踪路径/planning/path、planning/velocity_profile目标速度，输出发给 Gazebo 车辆阿克曼插件的底层控制指令/controller/cmd、前方跟踪点的坐标/control/lookahead_point（用于rviz画绿球和牵引线）、/control/metrics车辆实时数据
+5. 可视化 visualizer_node
+输入锥桶信息、车辆位姿和速度等信息，统一打包发布给rviz2进行渲染，不参与决策。
+## 三、运行环境
+本机操作系统为ubuntu22.04，通过conda环境使用了Ros2 jazzy + Gazebo Harmonic 8.16.0。构建时默认环境中已经安装了colcon、cmake。
+## 四、使用方法(在终端打开当前当前文件夹后)
+### （1）一键构建
+首先要打开build.sh,修改CONDA_SH为conda.sh的绝对路径，最后修改"conda activate ros_jazzy"中的"ros_jazzy"为自己的conda环境名称。
+注意build.sh中为了隔离ros环境避免冲突，获得纯净的ros jazzy环境，unset了很多变量。运行前请**审视一下会不会意外影响其他软件的环境变量**。
+```bash
+./build.sh
+```
+### （2）一键运行噩梦模式
+同样要打开run.sh,修改CONDA_SH为conda.sh的绝对路径，最后修改"conda activate ros_jazzy"中的"ros_jazzy"为自己的conda环境名称。
+同样注意run.sh中为了隔离ros环境避免冲突，获得纯净的ros jazzy环境，unset了很多变量。运行前请**审视一下会不会意外影响其他软件的环境变量**
+```bash
+./run.sh
+```
+### （3）一键运行基准模式
+注意事项同（2）
+```bash
+./run.sh perception_mode:=sim v_max:=7.0
+```
+# (以下为AI生成）27赛季无人系统组秋招大作业 —— FSAC 仿真规控与噩梦模式纯雷达闭环系统
 
 基于 **ROS2 Jazzy + Gazebo Harmonic 8.16.0 + BetterLiDAR.Gazebo + PyTorch GPU** 搭建的无人驾驶方程式赛车（FSAC）全栈闭环仿真系统，**已完整攻克“噩梦模式”全部两项挑战**：
 1. 在 Gazebo 赛车上实车挂载 **`BetterLiDAR.Gazebo` 赫赛 AT128P 128 线物理反射率激光雷达**，并将感知作业中基于真实 `dataset_fsds_at128_tall`（3,490 帧）训练的 **`Pillar-CenterPoint` 3D 点云检测与辨色网络** 经 Sim-to-Sim 域适应后部署为实时 GPU ROS2 推理节点，在 RViz2 中同步可视化 **实时 128 线点云** 与 **发光 3D 神经网络锥桶检测框**；
